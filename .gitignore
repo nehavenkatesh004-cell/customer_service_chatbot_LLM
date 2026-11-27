@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+logs/
+data/kb_store/
+data/uploads/
+.DS_Store
+.env

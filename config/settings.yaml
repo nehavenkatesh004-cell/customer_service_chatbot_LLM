@@ -1,0 +1,152 @@
+# Nullclass Customer Service Chatbot - central configuration
+# Every threshold, timing and rule used by the six internship features lives here.
+# Values can also be changed at runtime with Settings.set("path.to.key", value).
+
+app:
+  company: Nullclass
+  timezone: Asia/Kolkata
+  data_dir: data
+  log_dir: logs
+
+# ---------------------------------------------------------------- security
+security:
+  # API tokens -> user. In production these come from a secret store.
+  tokens:
+    tok-admin-001: {user: admin, role: admin}
+    tok-publisher-001: {user: kb_publisher, role: kb_publisher}
+    tok-agent-001: {user: agent_anita, role: agent}
+    tok-supervisor-001: {user: sup_ravi, role: supervisor}
+    tok-customer-001: {user: cust_1001, role: customer}
+    tok-kbservice-001: {user: kb_scheduler, role: kb_service}
+  roles:
+    admin: [kb:update, kb:approve, kb:rollback, kb:read_internal, kb:read_restricted, tickets:manage, tickets:view, metrics:view, config:change]
+    kb_publisher: [kb:update, kb:read_internal, metrics:view]
+    supervisor: [kb:approve, kb:rollback, kb:read_internal, tickets:manage, tickets:view, metrics:view, config:change]
+    agent: [kb:read_internal, tickets:view, metrics:view]
+    kb_service: [kb:update, kb:approve, kb:rollback]
+    customer: []
+  # Which document access levels each role may read in RAG answers
+  access_levels:
+    customer: [public, customer]
+    agent: [public, customer, internal]
+    supervisor: [public, customer, internal, restricted]
+    admin: [public, customer, internal, restricted]
+    kb_publisher: [public, customer, internal]
+    anonymous: [public]
+  injection_block_score: 0.6      # >= this score -> message/document treated as malicious
+
+# ------------------------------------------------------- Task 1: KB pipeline
+kb_pipeline:
+  source_dir: data/knowledge_base   # policy / guide documents (seed for the first version)
+  faq_csv: dataset/dataset.csv      # the training project's FAQ dataset (prompt,response)
+  incoming_dir: data/kb_incoming
+  service_token: tok-kbservice-001
+  store_dir: data/kb_store
+  allowed_extensions: [.md, .txt, .csv]   # .csv = a batch of FAQ rows (prompt,response)
+  max_file_bytes: 1000000
+  required_metadata: [doc_id, title, version, product, region, access_level, effective_date]
+  near_duplicate_threshold: 0.90   # token-sequence similarity (difflib ratio)
+  quality:
+    min_accuracy: 0.80
+    min_grounding: 0.90
+    max_regression: 0.0            # candidate may not be worse than active by more than this
+  schedule:
+    update_time: "02:00"           # daily build time (local time)
+    retry_delays_minutes: [15, 30, 60]
+  maintenance_window:
+    start: "01:00"
+    end: "05:00"
+    days: [mon, tue, wed, thu, fri, sat, sun]
+  health_check:
+    probation_minutes: 5
+    max_latency_ms: 1500
+    min_success_rate: 1.0
+
+monitoring:
+  alerts:
+    p95_latency_ms: 2000
+    failure_rate: 0.05
+    min_avg_confidence: 0.55
+    escalation_rate: 0.30
+  window_size: 200
+
+# ------------------------------------------------ Task 2: files / OCR
+multimodal:
+  upload_dir: data/uploads
+  max_file_mb: 10
+  allowed_types: [png, jpg, jpeg, webp, pdf, txt]
+  max_image_pixels: 40000000
+  min_image_width: 300
+  min_ocr_confidence: 55
+  min_sharpness: 100               # edge variance (Laplacian); lower = blurrier
+  processing_timeout_seconds: 30
+  retention_hours: 24
+  ocr_languages: eng
+  order_id_pattern: "\\bORD[-\\s]?\\d{5,8}\\b"   # OCR often turns the dash into a space
+  amount_tolerance: 0.01
+
+# ------------------------------------------------ Task 3: tickets / SLA
+tickets:
+  mandatory_fields: [customer, issue, contact]
+  order_required_categories: [refund, payment, course_access]
+  duplicate_window_hours: 72
+  duplicate_similarity: 0.5
+  priority_weights: {severity: 0.40, sentiment: 0.20, waiting: 0.15, impact: 0.25}
+  priority_thresholds: {P1: 0.75, P2: 0.55, P3: 0.35}   # below P3 -> P4
+  sla_hours: {P1: 4, P2: 8, P3: 16, P4: 40}              # business hours to resolve
+  sla_warning_ratio: 0.75
+  severity: {account_security: 1.0, payment: 0.8, course_access: 0.7, refund: 0.5, technical: 0.5,
+             internship: 0.5, certificate: 0.4, general: 0.2}
+  sla_rules:                          # contractual minimum priority
+    - {when: {tier: vip}, min_priority: P2}
+    - {when: {category: account_security}, min_priority: P1}
+    - {when: {legal_threat: true}, min_priority: P1}
+    - {when: {high_risk: true}, min_priority: P2}     # duplicate payment etc.
+  escalation_team: escalations
+  fallback_team: general
+
+business_calendar:
+  business_hours: {start: "09:00", end: "18:00"}
+  weekend_days: [sat, sun]
+  holidays: ["2026-01-26", "2026-08-15", "2026-10-02", "2026-11-08", "2026-12-25"]
+
+routing:
+  agents:
+    - {id: A1, name: Anita, skills: [payment, refund], languages: [en, hi], max_load: 5, available: true}
+    - {id: A2, name: Bala, skills: [technical, course_access], languages: [en, ta], max_load: 4, available: true}
+    - {id: A3, name: Carmen, skills: [internship, certificate], languages: [en, es], max_load: 5, available: true}
+    - {id: A4, name: Dev, skills: [account_security, payment], languages: [en, hi], max_load: 3, available: true}
+    - {id: A5, name: Elise, skills: [general, certificate, refund], languages: [en, fr], max_load: 6, available: true}
+  on_call: {id: OC1, name: On-call engineer, skills: [account_security, payment, technical, general]}
+
+# ------------------------------------------------ Task 4: RAG
+rag:
+  # Optional LLM (the training project used Google PaLM, which Google has retired).
+  # If GOOGLE_API_KEY is set and the google-genai package is installed, Gemini rewrites the
+  # retrieved answer; every sentence is still verified against the evidence before it is shown.
+  llm_model: gemini-2.5-flash
+  use_llm: auto                 # auto | on | off
+  min_retrieval_score: 1.2
+  min_term_coverage: 0.34
+  ambiguity_ratio: 0.85
+  top_k: 4
+  claim_support_threshold: 0.5
+
+# ------------------------------------------------ Task 5: sentiment
+sentiment:
+  min_confidence: 0.45
+  history_decay: 0.6
+  repeated_negative_count: 3
+  repeated_negative_window: 5
+  unresolved_negative_minutes: 15
+
+# ------------------------------------------------ Task 6: multilingual
+multilingual:
+  default_language: en
+  supported_languages: [en, hi, es, fr]   # English + 3 additional languages
+  min_language_confidence: 0.55
+  min_intent_confidence: 0.45
+  context_messages: 10
+  inactivity_timeout_minutes: 30
+  restore_within_hours: 24
+  spelling_cutoff: 0.8

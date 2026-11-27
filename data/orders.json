@@ -1,0 +1,26 @@
+{
+  "courses": {
+    "NC-DSB-01": "Data Science Bootcamp",
+    "NC-PBI-01": "Power BI Course",
+    "NC-XLS-01": "Excel Course",
+    "NC-SQL-01": "SQL Course",
+    "NC-PY-01": "Python Course",
+    "NC-GAI-01": "Gen AI Course"
+  },
+  "customers": {
+    "cust_1001": {"name": "Priya Sharma", "email": "priya.sharma@example.com", "phone": "+91 98765 43210", "tier": "premium", "region": "IN", "language": "en"},
+    "cust_1002": {"name": "Rahul Verma", "email": "rahul.v@example.com", "phone": "+91 91234 56780", "tier": "standard", "region": "IN", "language": "hi"},
+    "cust_1003": {"name": "Lucía García", "email": "lucia.garcia@example.com", "phone": "+34 612 345 678", "tier": "standard", "region": "INTL", "language": "es"},
+    "cust_1004": {"name": "Élodie Martin", "email": "elodie.martin@example.com", "phone": "+33 6 12 34 56 78", "tier": "vip", "region": "INTL", "language": "fr"},
+    "cust_1005": {"name": "John Miller", "email": "john.miller@example.com", "phone": "+1 415 555 0134", "tier": "standard", "region": "INTL", "language": "en"}
+  },
+  "orders": {
+    "ORD-123456": {"customer_id": "cust_1001", "product": "Data Science Bootcamp", "sku": "NC-DSB-01", "amount": 9999.00, "currency": "INR", "order_date": "2026-11-02", "status": "access active", "eta": "2026-11-03"},
+    "ORD-123457": {"customer_id": "cust_1001", "product": "Power BI Course", "sku": "NC-PBI-01", "amount": 2999.00, "currency": "INR", "order_date": "2026-10-20", "status": "access active", "eta": "2026-10-20"},
+    "ORD-223344": {"customer_id": "cust_1002", "product": "Gen AI Course", "sku": "NC-GAI-01", "amount": 4999.00, "currency": "INR", "order_date": "2026-11-05", "status": "payment pending", "eta": "2026-11-20"},
+    "ORD-334455": {"customer_id": "cust_1003", "product": "SQL Course", "sku": "NC-SQL-01", "amount": 49.00, "currency": "USD", "order_date": "2026-11-01", "status": "access active", "eta": "2026-11-01"},
+    "ORD-445566": {"customer_id": "cust_1004", "product": "Excel Course", "sku": "NC-XLS-01", "amount": 39.00, "currency": "USD", "order_date": "2026-11-08", "status": "refund in progress", "eta": "2026-11-18"},
+    "ORD-556677": {"customer_id": "cust_1005", "product": "Python Course", "sku": "NC-PY-01", "amount": 99.00, "currency": "USD", "order_date": "2026-11-10", "status": "access active", "eta": "2026-11-10"},
+    "ORD-654321": {"customer_id": "cust_1001", "product": "Power BI Course", "sku": "NC-PBI-01", "amount": 2999.00, "currency": "INR", "order_date": "2026-09-15", "status": "completed", "eta": "2026-09-15"}
+  }
+}

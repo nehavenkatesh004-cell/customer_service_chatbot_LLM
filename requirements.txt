@@ -1,0 +1,13 @@
+# Python 3.10+  -  internship app (works fully offline, no API key needed)
+pyyaml>=6.0
+pillow>=10.1
+pytesseract>=0.3.10     # needs the Tesseract OCR program installed (see README)
+pypdf>=4.0
+reportlab>=4.0          # only used to generate sample PDF invoices
+pandas>=2.0
+streamlit>=1.40
+pytest>=8.0
+tzdata                  # time-zone data for Windows
+
+# Optional: let Gemini write answers from the retrieved FAQ/policy text (set GOOGLE_API_KEY in .env)
+# google-genai>=1.0
